@@ -9,6 +9,7 @@ description: Radar diario de producto ganador para dropshipping COD en Colombia/
 
 Idioma: español. País por defecto: **Colombia (CO)**, plataforma **DROPI**. Si el usuario nombra otro país, usa ese código en todos los pasos.
 
+> **Regla fija del usuario:** todo producto que entregues (top 5, descartados o cualquier recomendación) lleva SIEMPRE su **ID de Dropi**, para que lo pegue en el buscador de Dropi. Si no hay ID confirmado, escribe "ID sin verificar".
 > Lo marcado **[SUPUESTO]** es un valor por defecto de la v2. Si el usuario da el suyo, úsalo y no preguntes de nuevo.
 > Los filtros de los métodos A, B, C, D y E salen del curso de DropKiller de su fundador (Juan Vargas). Úsalos tal cual salvo que el usuario diga otra cosa.
 
@@ -65,6 +66,7 @@ Si el usuario no dice cuál, muestra este menú en una línea por método y reco
 
 1. `search_ads`: `countryCodes`, `status: "ACTIVE"`, `minActiveDays: 7`, `maxActiveDays: 50`, `maxStaleDays: 3`, `minAdvertiserActiveAds: 5` **[SUPUESTO: el video dice "varios anuncios"]**, `distinctAdvertisers: true`, `sort: "winner"`, `limit: 50`.
    - Si el usuario da un dolor o nicho ("caída del cabello", "dolor de rodilla"), pásalo en `q`.
+   - Si da timeout, reintenta sin `maxStaleDays` ni `minAdvertiserActiveAds` y con `mediaType: "video"`. Lanza `search_ads` de a máximo 2 en paralelo.
 2. Ignora anunciantes con un solo anuncio activo.
 3. Para cada anuncio bueno, identifica el producto y búscalo en Dropi con `semantic_search_products` (`imageUrl` = imagen del anuncio, `countryCode`).
 
@@ -101,7 +103,7 @@ Una venta baja de un proveedor puede esconder un producto vendido miles de veces
 
 ## 4. Costo real y flete en Dropi
 
-El `externalUrl` de DropKiller trae el ID de Dropi (`search=<ID>`).
+El `externalUrl` de DropKiller trae el ID de Dropi (`search=<ID>`). **Regla del usuario:** muestra siempre el ID de Dropi de cada producto (finalistas y descartados), en la tabla y en el título de cada producto, para que lo pegue en el buscador de Dropi. Si no hay ID confirmado, escribe "ID sin verificar".
 1. `list_products` con `search` = una palabra del nombre y `get_stock: true`. Confirma el ID y toma el costo de proveedor, el `suggested_price` y el stock.
 2. Si es VARIABLE, no elijas la variación: pregunta o márcalo como **[VARIACIÓN SIN CONFIRMAR]**.
 3. `search_cities` + `quote_shipping` con `cash_on_delivery: true`, cantidad 1 y `price` = precio de venta propuesto (confirmado por el usuario o por su regla fija).
@@ -138,9 +140,9 @@ Puntaje 0–100 **[SUPUESTO]**: CPA máximo 30 % · demanda (pedidos/día del me
 ```
 🎯 Radar <fecha> · <país> · método(s): <A/B/…> · entrega <e> %
 
-| # | Producto | Método | Pedidos/día mercado | Proveedores | Anuncios activos | Costo | Flete | Venta | CPA máx. | Puntaje |
+| # | Producto | ID Dropi | Método | Pedidos/día mercado | Proveedores | Anuncios activos | Costo | Flete | Venta | CPA máx. | Puntaje |
 
-**1. <Producto>** — [DropKiller](appUrl) · [Dropi](externalUrl)
+**1. <Producto> · ID Dropi <ID>** — [DropKiller](appUrl) · [Dropi](externalUrl)
 - Por qué: <dato que lo hace ganador>
 - Ángulo: <1 frase>
 - Hooks competencia: "<hook>" ([anuncio](url)) · "<hook>"
@@ -149,7 +151,7 @@ Puntaje 0–100 **[SUPUESTO]**: CPA máximo 30 % · demanda (pedidos/día del me
 - Test: 40.000 COP/día × 3 días; apaga cada anuncio con CPA > <CPA máx.> a las 24 h y el producto si no hay venta en 3 días.
 
 Oportunidades sin proveedor local (método C): <lista corta>
-Descartados: <producto: motivo>
+Descartados: <producto (ID Dropi): motivo>
 ```
 
 Nunca inventes costos, fletes ni ventas: lo que no salga de una herramienta va como "sin verificar". La IA se equivoca: recuérdale al usuario que abra el enlace de DropKiller del #1 antes de pautar.
