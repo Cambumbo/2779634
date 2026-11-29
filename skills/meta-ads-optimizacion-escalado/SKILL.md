@@ -59,7 +59,7 @@ real, reemplaza el valor aquí y quita la marca.
 | Costo del producto en Dropi (COP) | margen | — obligatorio |
 | Flete promedio (COP) | margen | 19.000 (Excel de costeo del usuario) |
 | Gastos administrativos / comisión | margen | 10% del precio (Excel de costeo del usuario) |
-| % de entrega efectiva (no devueltos) | ajustar COD | 75% [SUPUESTO: el usuario aún no lo conoce] |
+| % de entrega efectiva (no devueltos) | ajustar COD | **40%** real a nov-2026 (dato del usuario; cambió a Chatea Pro para subirlo). Calcula siempre también con 60% y 75% para mostrar la meta |
 | % de pedidos confirmados que se despachan (no cancelados) | ajustar | 87% [SUPUESTO] |
 | Pedidos confirmados por campaña/producto en la ventana | CPA real | — pedirlo (Chatea Pro / Dropi) |
 | Tasa conversación → pedido | si no hay pedidos | 5% (histórico de la cuenta, ver 3.1) |
@@ -100,18 +100,22 @@ temprana. `purchase_roas` de Meta solo es referencia: con WhatsApp no mide venta
 
 **No uses bandas fijas por precio ni un % fijo del precio como CPA.** El flete fijo
 (19.000) pesa mucho más en productos baratos, así que el CPA que aguanta un producto
-depende de su margen, no de su precio. Ejemplos con 75% de entrega y 87% de despacho:
+depende de su margen y de la tasa de entrega. CPA de equilibrio por pedido confirmado
+(87% de despacho) según % de entrega:
 
-| Precio | Costo | CPA equilibrio | CPA objetivo | % del precio |
+| Precio | Costo | 40% entrega (hoy) | 60% entrega | 75% entrega |
 |---|---|---|---|---|
-| 69.900 | 25.000 | 8.200 | 4.900 | 7% |
-| 99.900 | 40.000 | 16.000 | 9.600 | 10% |
-| 139.900 | 68.500 | 20.900 | 12.600 | 9% |
-| 199.900 | 90.000 | 42.100 | 25.300 | 13% |
+| 69.900 | 25.000 | pierde aun sin pauta | 3.300 | 8.200 |
+| 99.900 | 40.000 | 800 | 9.500 | 16.000 |
+| 139.900 | 68.500 | 3.400 | 13.400 | 20.900 |
+| 199.900 | 90.000 | 14.800 | 30.400 | 42.100 |
+| 249.900 | 110.000 | 23.500 | 43.500 | 58.400 |
 
-Si el CPA objetivo de un producto sale por debajo de ~8.000 COP, avisa que el producto
-probablemente no da para pautar en Meta a los costos actuales de la cuenta (o que necesita
-subir precio / armar combo).
+CPA objetivo = 60% de esa cifra. Con 40% de entrega casi ningún producto de menos de
+~200.000 COP es rentable: **la palanca número uno es subir la entrega**, no la pauta.
+Cuando el CPA de equilibrio salga por debajo de ~8.000 COP, dilo claramente: ese producto no
+aguanta pauta en Meta con la entrega actual (subir precio, armar combo o mejorar entrega).
+Pide al usuario su % de entrega actualizado en cada revisión semanal.
 
 ### 3.1 Referencias reales de la cuenta DyMel Agencia (últimos 90 días al 29-11-2026)
 
@@ -145,10 +149,12 @@ Evalúa a nivel **anuncio** primero, luego conjunto, luego campaña.
 
 | # | Situación | Acción | Estado |
 |---|---|---|---|
+| C0 | Regla del usuario: a las 24 h se evalúa cada anuncio | Revisión de anuncios (aplica C1–C3) | regla del usuario |
 | C1 | Anuncio gastó ≥ 1 × CPA objetivo y tiene 0 conversaciones | Pausar anuncio | [SUPUESTO] |
 | C2 | CTR de enlace < 1% con ≥ 2.000 impresiones | Pausar creativo (gancho no funciona) | [SUPUESTO] |
 | C3 | Costo por conversación > 1,5 × máximo en `last_3d` con ≥ 5 conversaciones | Pausar anuncio / conjunto | [SUPUESTO] |
-| C4 | Campaña de test gastó ≥ 2 × CPA objetivo y 0 pedidos confirmados | Pausar campaña (producto no valida) | [SUPUESTO] |
+| C4 | Regla del usuario: test de 40.000 COP/día; 3 días (≈120.000) sin venta → apagar | Pausar campaña (producto no valida) | regla del usuario |
+| C4b | Corte temprano: al cierre del día 2 (≈80.000) con 0 pedidos **y** costo por conversación > máximo | Recomendar apagar sin esperar el día 3 | recomendado por Claude |
 | C5 | CPA real > CPA máximo durante 2 días seguidos con ≥ 3 pedidos | Pausar o bajar presupuesto 30% | [SUPUESTO] |
 | C6 | Frecuencia 7d > 2,5 **y** CTR cayó > 30% vs. sus primeros 3 días | Fatiga: pausar anuncio y pedir creativo nuevo | [SUPUESTO] |
 | C7 | CPM > 2 × el CPM medio de la cuenta sin mejor CTR | Revisar segmentación/creativo; no pausar solo por esto | [SUPUESTO] |
@@ -157,8 +163,16 @@ Zona gris (entre objetivo y máximo): **mantener 24–48 h más** y no tocar.
 
 ## 5. Reglas de escalado (qué SUBIR o DUPLICAR)
 
-Requisitos mínimos para escalar cualquier cosa:
-- ≥ 3 pedidos confirmados [SUPUESTO] y ≥ 2 días con datos completos.
+**Meta de ganador del usuario:** un producto ganador llega a **20 ventas entregadas al día**.
+Eso es una meta de escala, no un criterio para el test: con 40.000 COP/día ningún producto da
+20 pedidos (sería un CPA de 2.000). Pedidos confirmados diarios que necesita para 20 entregadas:
+**50 con 40% de entrega, 34 con 60%, 27 con 75%** (÷ 0,87 si hay cancelaciones antes del
+despacho). Presupuesto diario aproximado para la meta = pedidos necesarios × CPA objetivo
+(ej. 139.900 con 75%: 27 × 12.600 ≈ 340.000 COP/día). Muéstralo cuando se hable de escalar.
+
+Criterio para pasar de test a escalado (validación):
+- ≥ 3 pedidos confirmados en los 3 días de test con CPA real ≤ CPA objetivo [SUPUESTO] y
+  ≥ 2 días con datos completos.
 - CPA real ≤ CPA objetivo (o costo por conversación ≤ objetivo si aún no hay pedidos, y entonces
   solo escalado suave).
 - No más de **un cambio por conjunto cada 48 h** [SUPUESTO] para no reiniciar el aprendizaje.
@@ -203,10 +217,10 @@ Respeta el presupuesto mínimo diario de la cuenta (3.316 COP) y redondea a mile
 
 ## 8. Preguntas abiertas para afinar (pregúntalas mientras trabajas)
 
-1. (Resuelto 29-11-2026: CPA por margen, sección 3.) ¿Conoces ya tu % de entrega real en Dropi?
-2. ¿Cuánto gasto le das a un test antes de matarlo (en COP o en días)?
-3. ¿Cuántas ventas necesitas ver para considerar un producto ganador?
-4. ¿Cuánto subes presupuesto y cada cuánto? ¿Prefieres duplicar o subir?
-5. ¿Qué % de entrega efectiva y de confirmación tienes en Dropi?
-6. ¿Escalas en CBO, ABO o Advantage+?
-7. ¿Qué frecuencia consideras fatiga?
+Resueltas el 29-11-2026: CPA por margen (sección 3), entrega 40%, test 40.000/día × 3 días,
+anuncios a las 24 h, ganador = 20 ventas entregadas/día.
+
+1. ¿Cuántos pedidos en el test te bastan para pasar a escalar? (supuesto: 3)
+2. ¿Cuánto subes presupuesto y cada cuánto? ¿Prefieres duplicar o subir?
+3. ¿Escalas en CBO, ABO o Advantage+?
+4. ¿Qué frecuencia consideras fatiga?
