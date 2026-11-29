@@ -14,8 +14,9 @@ o cualquier decisión de cortar / mantener / escalar en Meta Ads.
 > sin que el usuario apruebe ese cambio concreto (entidad + acción + valor). Una aprobación
 > vale solo para los cambios que se listaron en ese momento.
 
-Los valores marcados **[SUPUESTO]** son una primera versión. Cuando el usuario dé su regla
-real, reemplaza el valor aquí y quita la marca.
+Las reglas marcadas **regla del usuario** son suyas y no se cambian sin que él lo pida.
+Las marcadas **criterio base** son umbrales estándar que el usuario no ha fijado; aplícalos,
+pero dilo cuando una decisión dependa de uno de ellos.
 
 ---
 
@@ -31,7 +32,7 @@ real, reemplaza el valor aquí y quita la marca.
 - Estructura de testeo: **ABO**, un producto por campaña, mezcla de video + foto (VD+FT),
   presupuesto de test ~**40.000 COP/día** por campaña.
 - Nomenclatura: `TST_ABO_(MSJ-API)_ | PRODUCTO_VD+FT | _ (dd-mm-aa)`.
-  `TST` = testeo. Al escalar se sugiere `ESC_` (ABO escalado) o `ESC_CBO_` [SUPUESTO].
+  `TST` = testeo. Las campañas escaladas siguen en ABO; nombre sugerido `ESC_ABO_(MSJ-API)_ | PRODUCTO | _ (dd-mm-aa)`.
 - Cuentas: "DyMel Agencia" (703798346104966) es la de trabajo; "DyMel Store (Read-Only)"
   (1087595987255677) es solo lectura; existe una tercera (3660718240864649).
   Si no está claro, pregunta cuál revisar.
@@ -60,7 +61,7 @@ real, reemplaza el valor aquí y quita la marca.
 | Flete promedio (COP) | margen | 19.000 (Excel de costeo del usuario) |
 | Gastos administrativos / comisión | margen | 10% del precio (Excel de costeo del usuario) |
 | % de entrega efectiva (no devueltos) | ajustar COD | **40%** real a nov-2026 (dato del usuario; cambió a Chatea Pro para subirlo). Calcula siempre también con 60% y 75% para mostrar la meta |
-| % de pedidos confirmados que se despachan (no cancelados) | ajustar | 87% [SUPUESTO] |
+| % de pedidos confirmados que se despachan (no cancelados) | ajustar | 87% (criterio base hasta tener el dato de Chatea Pro) |
 | Pedidos confirmados por campaña/producto en la ventana | CPA real | — pedirlo (Chatea Pro / Dropi) |
 | Tasa conversación → pedido | si no hay pedidos | 5% (histórico de la cuenta, ver 3.1) |
 
@@ -150,14 +151,14 @@ Evalúa a nivel **anuncio** primero, luego conjunto, luego campaña.
 | # | Situación | Acción | Estado |
 |---|---|---|---|
 | C0 | Regla del usuario: a las 24 h se evalúa cada anuncio | Revisión de anuncios (aplica C1–C3) | regla del usuario |
-| C1 | Anuncio gastó ≥ 1 × CPA objetivo y tiene 0 conversaciones | Pausar anuncio | [SUPUESTO] |
-| C2 | CTR de enlace < 1% con ≥ 2.000 impresiones | Pausar creativo (gancho no funciona) | [SUPUESTO] |
-| C3 | Costo por conversación > 1,5 × máximo en `last_3d` con ≥ 5 conversaciones | Pausar anuncio / conjunto | [SUPUESTO] |
+| C1 | Anuncio gastó ≥ 1 × CPA objetivo y tiene 0 conversaciones | Pausar anuncio | criterio base |
+| C2 | CTR de enlace < 1% con ≥ 2.000 impresiones | Pausar creativo (gancho no funciona) | criterio base |
+| C3 | Costo por conversación > 1,5 × máximo en `last_3d` con ≥ 5 conversaciones | Pausar anuncio / conjunto | criterio base |
 | C4 | Regla del usuario: test de 40.000 COP/día; 3 días (≈120.000) sin venta → apagar | Pausar campaña (producto no valida) | regla del usuario |
-| C4b | Corte temprano: al cierre del día 2 (≈80.000) con 0 pedidos **y** costo por conversación > máximo | Recomendar apagar sin esperar el día 3 | recomendado por Claude |
-| C5 | CPA real > CPA máximo durante 2 días seguidos con ≥ 3 pedidos | Pausar o bajar presupuesto 30% | [SUPUESTO] |
-| C6 | Frecuencia 7d > 2,5 **y** CTR cayó > 30% vs. sus primeros 3 días | Fatiga: pausar anuncio y pedir creativo nuevo | [SUPUESTO] |
-| C7 | CPM > 2 × el CPM medio de la cuenta sin mejor CTR | Revisar segmentación/creativo; no pausar solo por esto | [SUPUESTO] |
+| C4b | Corte temprano: al cierre del día 2 (≈80.000) con 0 pedidos **y** costo por conversación > máximo | Recomendar apagar sin esperar el día 3 | criterio base |
+| C5 | CPA real > CPA máximo durante 2 días seguidos con ≥ 3 pedidos | Pausar o bajar presupuesto 20% | criterio base |
+| C6 | Frecuencia 7d > 2,5 **y** CTR cayó > 30% vs. sus primeros 3 días | Fatiga: pausar anuncio y pedir creativo nuevo | criterio base |
+| C7 | CPM > 2 × el CPM medio de la cuenta sin mejor CTR | Revisar segmentación/creativo; no pausar solo por esto | criterio base |
 
 Zona gris (entre objetivo y máximo): **mantener 24–48 h más** y no tocar.
 
@@ -170,21 +171,32 @@ Eso es una meta de escala, no un criterio para el test: con 40.000 COP/día ning
 despacho). Presupuesto diario aproximado para la meta = pedidos necesarios × CPA objetivo
 (ej. 139.900 con 75%: 27 × 12.600 ≈ 340.000 COP/día). Muéstralo cuando se hable de escalar.
 
-Criterio para pasar de test a escalado (validación):
-- ≥ 3 pedidos confirmados en los 3 días de test con CPA real ≤ CPA objetivo [SUPUESTO] y
+Criterio para pasar de test a escalado (validación, criterio base):
+- ≥ 3 pedidos confirmados en los 3 días de test con CPA real ≤ CPA objetivo, y
   ≥ 2 días con datos completos.
-- CPA real ≤ CPA objetivo (o costo por conversación ≤ objetivo si aún no hay pedidos, y entonces
-  solo escalado suave).
-- No más de **un cambio por conjunto cada 48 h** [SUPUESTO] para no reiniciar el aprendizaje.
+- Si aún no hay pedidos registrados pero el costo por conversación ≤ objetivo, mantener en
+  test; no escalar sin pedidos.
+
+**Reglas de escalado del usuario (obligatorias):**
+- Se escala **en ABO**, nunca en CBO ni Advantage+ de campaña.
+- El presupuesto se sube **cada 48 h, como máximo +20%** por conjunto. Nunca recomiendes
+  más, aunque el CPA sea muy bueno.
+- Un solo cambio por conjunto cada 48 h.
+
+Escalera de presupuesto desde el test de 40.000 COP/día (+20% cada 48 h, redondeado a miles):
+40.000 → 48.000 → 58.000 → 70.000 → 84.000 → 101.000 → 121.000 → 145.000 → 174.000 → 209.000
+→ 251.000 → 301.000 → 361.000 (unos 24 días para pasar de 40.000 a ~360.000 en un conjunto).
+Para llegar antes a la meta de 20 ventas/día, se suma escalado horizontal (E3): más conjuntos
+ABO, cada uno subiendo su propia escalera.
 
 | # | Situación | Acción recomendada | Estado |
 |---|---|---|---|
-| E1 | CPA real ≤ CPA objetivo, 2–3 días estable | Escalado vertical: **+20%** de presupuesto cada 48 h | [SUPUESTO] |
-| E2 | CPA real ≤ 50% del CPA objetivo y frecuencia < 1,8 | Escalado agresivo: **+40–50%** o duplicar el conjunto con 2× presupuesto | [SUPUESTO] |
-| E3 | Ganador estable ≥ 4 días en ABO | Escalado horizontal: duplicar ganadores a una campaña `ESC_CBO_` con 2–3 × la suma de presupuestos | [SUPUESTO] |
-| E4 | Un anuncio concentra > 60% de las conversaciones del conjunto | Duplicar ese anuncio a un conjunto nuevo (públicos abiertos / Advantage+) | [SUPUESTO] |
-| E5 | Tras subir presupuesto el CPA sube > 30% en 48 h | Volver al presupuesto anterior | [SUPUESTO] |
-| E6 | Ganador con frecuencia subiendo (> 2) | Antes de escalar más, pedir 2–3 creativos nuevos del mismo ángulo | [SUPUESTO] |
+| E1 | CPA real ≤ CPA objetivo y pasaron ≥ 48 h desde el último cambio | Subir **+20%** el conjunto (siguiente escalón) | regla del usuario |
+| E2 | CPA real entre objetivo y máximo | Mantener presupuesto; no subir | criterio base |
+| E3 | Ganador estable ≥ 4 días | Escalado horizontal en ABO: duplicar el conjunto ganador con su presupuesto actual (otro público o público abierto) en una campaña `ESC_ABO_` | criterio base |
+| E4 | Un anuncio concentra > 60% de las conversaciones del conjunto | Duplicar ese anuncio a un conjunto ABO nuevo | criterio base |
+| E5 | Tras subir presupuesto el CPA sube > 30% en 48 h | Volver al escalón anterior | criterio base |
+| E6 | Ganador con frecuencia 7d > 2 | Antes de subir otro escalón, pedir 2–3 creativos nuevos del mismo ángulo | criterio base |
 
 Respeta el presupuesto mínimo diario de la cuenta (3.316 COP) y redondea a miles.
 
@@ -215,12 +227,11 @@ Respeta el presupuesto mínimo diario de la cuenta (3.316 COP) y redondea a mile
 - No inventar precio, costo, flete ni pedidos: pídelos o marca el supuesto.
 - No cambiar nada en la cuenta sin aprobación explícita del cambio concreto.
 
-## 8. Preguntas abiertas para afinar (pregúntalas mientras trabajas)
+## 8. Datos que se actualizan con el tiempo
 
-Resueltas el 29-11-2026: CPA por margen (sección 3), entrega 40%, test 40.000/día × 3 días,
-anuncios a las 24 h, ganador = 20 ventas entregadas/día.
+Reglas confirmadas por el usuario el 29-11-2026: CPA por margen (sección 3), entrega 40%,
+test 40.000/día × 3 días, anuncios a las 24 h, ganador = 20 ventas entregadas/día,
+escalado en ABO con +20% máximo cada 48 h.
 
-1. ¿Cuántos pedidos en el test te bastan para pasar a escalar? (supuesto: 3)
-2. ¿Cuánto subes presupuesto y cada cuánto? ¿Prefieres duplicar o subir?
-3. ¿Escalas en CBO, ABO o Advantage+?
-4. ¿Qué frecuencia consideras fatiga?
+En cada revisión pide, si cambió: % de entrega real y % de cancelación (Chatea Pro / Dropi),
+y los pedidos confirmados por producto. Con esos datos recalcula la tabla de la sección 3.
