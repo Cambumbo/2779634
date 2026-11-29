@@ -1,0 +1,164 @@
+---
+name: meta-ads-optimizacion-escalado
+description: Revisa las campañas de Meta Ads de DyMel (Colombia, contra entrega, WhatsApp API) y recomienda qué pausar, qué mantener, qué duplicar y cuánto subir presupuesto según CPA, ROAS, CTR y frecuencia. Solo recomienda; nunca cambia campañas sin aprobación.
+---
+
+# Optimización y escalado de campañas Meta Ads (DyMel)
+
+Úsala cuando el usuario pida: "revisa mis campañas", "qué apago", "qué escalo", "cuánto le subo",
+"optimiza", "corte del día", "cómo van los testeos", "esta campaña ya está para escalar",
+o cualquier decisión de cortar / mantener / escalar en Meta Ads.
+
+> **Regla de oro: esta skill SOLO RECOMIENDA.** Nunca llames `ads_update_entity`,
+> `ads_duplicate_entity`, `ads_activate_entity` ni ninguna herramienta que cambie la cuenta
+> sin que el usuario apruebe ese cambio concreto (entidad + acción + valor). Una aprobación
+> vale solo para los cambios que se listaron en ese momento.
+
+Los valores marcados **[SUPUESTO]** son una primera versión. Cuando el usuario dé su regla
+real, reemplaza el valor aquí y quita la marca.
+
+---
+
+## 1. Contexto del negocio (cómo trabaja DyMel)
+
+- País: Colombia. Moneda de las cuentas: **COP**. Zona horaria: America/Bogota.
+- Modelo: dropshipping **contra entrega (COD)** con Dropi. Las ventas se cierran por
+  **WhatsApp API** (bot Chatea Pro), no en un checkout web.
+- Las campañas son objetivo Ventas (`OUTCOME_SALES`) optimizando a
+  **conversaciones de mensajes iniciadas** (`messaging_conversation_started_7d`).
+  Por eso Meta casi nunca reporta compras ni `purchase_roas` confiables: el resultado
+  de Meta es una **conversación**, no una venta.
+- Estructura de testeo: **ABO**, un producto por campaña, mezcla de video + foto (VD+FT),
+  presupuesto de test ~**40.000 COP/día** por campaña.
+- Nomenclatura: `TST_ABO_(MSJ-API)_ | PRODUCTO_VD+FT | _ (dd-mm-aa)`.
+  `TST` = testeo. Al escalar se sugiere `ESC_` (ABO escalado) o `ESC_CBO_` [SUPUESTO].
+- Cuentas: "DyMel Agencia" (703798346104966) es la de trabajo; "DyMel Store (Read-Only)"
+  (1087595987255677) es solo lectura; existe una tercera (3660718240864649).
+  Si no está claro, pregunta cuál revisar.
+
+## 2. Datos que necesitas antes de decidir
+
+### 2.1 De Meta (lee siempre, en este orden)
+1. `ads_get_ad_accounts` si no sabes la cuenta.
+2. `ads_get_ad_entities` nivel `campaign`, filtro `effective_status IN [ACTIVE]`,
+   campos: `name, daily_budget, amount_spent, results, cost_per_result, ctr,
+   outbound_clicks_ctr, cpm, frequency, purchase_roas, delivery, effective_status`.
+   Ventanas: `last_3d` y `last_7d` (y `yesterday` para el corte diario).
+   **Nunca decidas con `today`**: el día está incompleto.
+3. Para cada campaña con gasto: nivel `adset` y nivel `ad` (filtro `campaign.id IN [...]`)
+   con los mismos campos + `learning_stage_info` en ad set.
+4. Para tendencia de días: `time_increment: "1"` con `last_7d`.
+5. Si hay que juzgar creativos: `video_p25/p50/p75_watched_actions`,
+   `video_thruplay_watched_actions` y `ads_get_creatives`.
+6. Sigue las `next_actions` de solo lectura que devuelva la herramienta.
+
+### 2.2 Fuera de Meta (pídelos al usuario si no los tienes; no los inventes)
+| Dato | Para qué | Valor por defecto si no lo da |
+|---|---|---|
+| Precio de venta del producto (COP) | margen | — obligatorio |
+| Costo del producto en Dropi (COP) | margen | — obligatorio |
+| Flete promedio (COP) | margen | 18.000 [SUPUESTO] |
+| % de entrega efectiva (no devueltos) | ajustar COD | 75% [SUPUESTO] |
+| % de pedidos confirmados que se despachan (no cancelados) | ajustar | 85% [SUPUESTO] |
+| Pedidos confirmados por campaña/producto en la ventana | CPA real | — pedirlo (Chatea Pro / Dropi) |
+| Tasa conversación → pedido | si no hay pedidos | 15% [SUPUESTO] |
+
+Si hay herramientas de Dropi/ProductMaker conectadas, puedes leer pedidos de ahí (solo lectura)
+y mostrar de dónde salió cada número.
+
+## 3. Cálculos (muéstralos siempre)
+
+```
+Margen bruto por pedido       = Precio − Costo producto − Flete
+Utilidad por pedido entregado = Margen bruto
+Pérdida por devolución        = Flete ida + flete devolución (≈ 2 × flete) [SUPUESTO]
+
+Utilidad esperada por pedido confirmado =
+    %despacho × ( %entrega × Margen bruto − (1 − %entrega) × Pérdida por devolución )
+
+CPA de equilibrio (por pedido confirmado) = Utilidad esperada por pedido confirmado
+CPA objetivo   = 60% del CPA de equilibrio           [SUPUESTO]
+CPA máximo     = 100% del CPA de equilibrio (por encima se pierde plata)
+
+Costo por conversación objetivo = CPA objetivo × tasa conversación→pedido
+Costo por conversación máximo   = CPA máximo  × tasa conversación→pedido
+
+CPA real    = Gasto / pedidos confirmados
+ROAS real   = (pedidos confirmados × precio) / gasto        ← ROAS bruto
+ROAS de equilibrio = Precio / CPA de equilibrio
+```
+
+Usa **CPA real** cuando haya pedidos; si no, usa **costo por conversación** como señal
+temprana. `purchase_roas` de Meta solo es referencia: con WhatsApp no mide ventas reales.
+
+## 4. Reglas de corte (qué PAUSAR)
+
+Evalúa a nivel **anuncio** primero, luego conjunto, luego campaña.
+
+| # | Situación | Acción | Estado |
+|---|---|---|---|
+| C1 | Anuncio gastó ≥ 1 × CPA objetivo y tiene 0 conversaciones | Pausar anuncio | [SUPUESTO] |
+| C2 | CTR de enlace < 1% con ≥ 2.000 impresiones | Pausar creativo (gancho no funciona) | [SUPUESTO] |
+| C3 | Costo por conversación > 1,5 × máximo en `last_3d` con ≥ 5 conversaciones | Pausar anuncio / conjunto | [SUPUESTO] |
+| C4 | Campaña de test gastó ≥ 2 × CPA objetivo y 0 pedidos confirmados | Pausar campaña (producto no valida) | [SUPUESTO] |
+| C5 | CPA real > CPA máximo durante 2 días seguidos con ≥ 3 pedidos | Pausar o bajar presupuesto 30% | [SUPUESTO] |
+| C6 | Frecuencia 7d > 2,5 **y** CTR cayó > 30% vs. sus primeros 3 días | Fatiga: pausar anuncio y pedir creativo nuevo | [SUPUESTO] |
+| C7 | CPM > 2 × el CPM medio de la cuenta sin mejor CTR | Revisar segmentación/creativo; no pausar solo por esto | [SUPUESTO] |
+
+Zona gris (entre objetivo y máximo): **mantener 24–48 h más** y no tocar.
+
+## 5. Reglas de escalado (qué SUBIR o DUPLICAR)
+
+Requisitos mínimos para escalar cualquier cosa:
+- ≥ 3 pedidos confirmados [SUPUESTO] y ≥ 2 días con datos completos.
+- CPA real ≤ CPA objetivo (o costo por conversación ≤ objetivo si aún no hay pedidos, y entonces
+  solo escalado suave).
+- No más de **un cambio por conjunto cada 48 h** [SUPUESTO] para no reiniciar el aprendizaje.
+
+| # | Situación | Acción recomendada | Estado |
+|---|---|---|---|
+| E1 | CPA real ≤ CPA objetivo, 2–3 días estable | Escalado vertical: **+20%** de presupuesto cada 48 h | [SUPUESTO] |
+| E2 | CPA real ≤ 50% del CPA objetivo y frecuencia < 1,8 | Escalado agresivo: **+40–50%** o duplicar el conjunto con 2× presupuesto | [SUPUESTO] |
+| E3 | Ganador estable ≥ 4 días en ABO | Escalado horizontal: duplicar ganadores a una campaña `ESC_CBO_` con 2–3 × la suma de presupuestos | [SUPUESTO] |
+| E4 | Un anuncio concentra > 60% de las conversaciones del conjunto | Duplicar ese anuncio a un conjunto nuevo (públicos abiertos / Advantage+) | [SUPUESTO] |
+| E5 | Tras subir presupuesto el CPA sube > 30% en 48 h | Volver al presupuesto anterior | [SUPUESTO] |
+| E6 | Ganador con frecuencia subiendo (> 2) | Antes de escalar más, pedir 2–3 creativos nuevos del mismo ángulo | [SUPUESTO] |
+
+Respeta el presupuesto mínimo diario de la cuenta (3.316 COP) y redondea a miles.
+
+## 6. Formato de la respuesta
+
+1. **Resumen** en 2–3 líneas: gasto del periodo, pedidos, CPA real vs. objetivo, la decisión principal.
+2. **Tabla de números** (la base de todo): CPA de equilibrio, objetivo, máximo, costo por
+   conversación objetivo/máximo, y qué datos fueron supuestos.
+3. **Tabla de decisiones**, una fila por entidad:
+
+| Entidad (nivel) | Gasto | Conv. | Costo/conv. | Pedidos | CPA real | CTR | Frec. | Decisión | Regla | Confianza |
+|---|---|---|---|---|---|---|---|---|---|---|
+
+   Decisión ∈ {PAUSAR, MANTENER, ESPERAR, SUBIR +X% (de A a B COP), DUPLICAR, REFRESCAR CREATIVO}.
+   Confianza baja si hay < 5 conversaciones o datos supuestos.
+4. **Cambios propuestos** numerados, listos para aprobar, p. ej.
+   `1. Pausar anuncio "Video 2" (id …) — regla C2.`
+   `2. Subir conjunto "…" de 40.000 a 48.000 COP/día — regla E1.`
+   Termina preguntando: "¿Apruebas los cambios 1, 2…? Puedo aplicarlos uno por uno."
+5. Si el usuario aprueba: aplica **solo** los números aprobados, verifica releyendo la entidad
+   y reporta el antes/después.
+
+## 7. Qué NO hacer
+
+- No decidir con `today` ni con menos de ~24 h de gasto en un anuncio nuevo.
+- No tratar `purchase_roas` de Meta como ventas reales en campañas de WhatsApp.
+- No apagar un conjunto en aprendizaje solo por un mal día si sigue en zona gris.
+- No inventar precio, costo, flete ni pedidos: pídelos o marca el supuesto.
+- No cambiar nada en la cuenta sin aprobación explícita del cambio concreto.
+
+## 8. Preguntas abiertas para afinar (pregúntalas mientras trabajas)
+
+1. ¿Cuál es tu CPA objetivo real (o tu margen típico por producto)?
+2. ¿Cuánto gasto le das a un test antes de matarlo (en COP o en días)?
+3. ¿Cuántas ventas necesitas ver para considerar un producto ganador?
+4. ¿Cuánto subes presupuesto y cada cuánto? ¿Prefieres duplicar o subir?
+5. ¿Qué % de entrega efectiva y de confirmación tienes en Dropi?
+6. ¿Escalas en CBO, ABO o Advantage+?
+7. ¿Qué frecuencia consideras fatiga?
