@@ -9,6 +9,7 @@ description: Radar diario de producto ganador para dropshipping COD en Colombia/
 
 Idioma: español. País por defecto: **Colombia (CO)**, plataforma **DROPI**. Si el usuario nombra otro país, usa ese código en todos los pasos.
 
+> **Regla fija del usuario:** todo producto que entregues (top 5, descartados o cualquier recomendación) lleva SIEMPRE su **ID de Dropi**, para que lo pegue en el buscador de Dropi. Si no hay ID confirmado, escribe "ID sin verificar".
 > Lo marcado **[SUPUESTO]** es un valor por defecto de la v2. Si el usuario da el suyo, úsalo y no preguntes de nuevo.
 > Los filtros de los métodos A, B, C, D y E salen del curso de DropKiller de su fundador (Juan Vargas). Úsalos tal cual salvo que el usuario diga otra cosa.
 
@@ -65,6 +66,7 @@ Si el usuario no dice cuál, muestra este menú en una línea por método y reco
 
 1. `search_ads`: `countryCodes`, `status: "ACTIVE"`, `minActiveDays: 7`, `maxActiveDays: 50`, `maxStaleDays: 3`, `minAdvertiserActiveAds: 5` **[SUPUESTO: el video dice "varios anuncios"]**, `distinctAdvertisers: true`, `sort: "winner"`, `limit: 50`.
    - Si el usuario da un dolor o nicho ("caída del cabello", "dolor de rodilla"), pásalo en `q`.
+   - Si da timeout, reintenta sin `maxStaleDays` ni `minAdvertiserActiveAds` y con `mediaType: "video"`. Lanza `search_ads` de a máximo 2 en paralelo.
 2. Ignora anunciantes con un solo anuncio activo.
 3. Para cada anuncio bueno, identifica el producto y búscalo en Dropi con `semantic_search_products` (`imageUrl` = imagen del anuncio, `countryCode`).
 
