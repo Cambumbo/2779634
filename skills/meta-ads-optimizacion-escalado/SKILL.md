@@ -57,11 +57,17 @@ real, reemplaza el valor aquí y quita la marca.
 |---|---|---|
 | Precio de venta del producto (COP) | margen | — obligatorio |
 | Costo del producto en Dropi (COP) | margen | — obligatorio |
-| Flete promedio (COP) | margen | 18.000 [SUPUESTO] |
-| % de entrega efectiva (no devueltos) | ajustar COD | 75% [SUPUESTO] |
-| % de pedidos confirmados que se despachan (no cancelados) | ajustar | 85% [SUPUESTO] |
+| Flete promedio (COP) | margen | 19.000 (Excel de costeo del usuario) |
+| Gastos administrativos / comisión | margen | 10% del precio (Excel de costeo del usuario) |
+| % de entrega efectiva (no devueltos) | ajustar COD | 75% [SUPUESTO: el usuario aún no lo conoce] |
+| % de pedidos confirmados que se despachan (no cancelados) | ajustar | 87% [SUPUESTO] |
 | Pedidos confirmados por campaña/producto en la ventana | CPA real | — pedirlo (Chatea Pro / Dropi) |
-| Tasa conversación → pedido | si no hay pedidos | 15% [SUPUESTO] |
+| Tasa conversación → pedido | si no hay pedidos | 5% (histórico de la cuenta, ver 3.1) |
+
+El usuario costea con un Excel propio ("Costeo producto"): costo + flete 19.000 +
+"seguro de devoluciones" 10% del flete + CPA estimado + 10% gastos administrativos.
+Ese "seguro" de 1.900 COP **subestima las devoluciones** contra entrega: usa la fórmula
+de la sección 3, que sí reparte el costo de los devueltos y el CPA gastado en ellos.
 
 Si hay herramientas de Dropi/ProductMaker conectadas, puedes leer pedidos de ahí (solo lectura)
 y mostrar de dónde salió cada número.
@@ -69,16 +75,17 @@ y mostrar de dónde salió cada número.
 ## 3. Cálculos (muéstralos siempre)
 
 ```
-Margen bruto por pedido       = Precio − Costo producto − Flete
-Utilidad por pedido entregado = Margen bruto
-Pérdida por devolución        = Flete ida + flete devolución (≈ 2 × flete) [SUPUESTO]
+Costo de devoluciones por pedido entregado = (1 − %entrega) / %entrega × Flete
 
-Utilidad esperada por pedido confirmado =
-    %despacho × ( %entrega × Margen bruto − (1 − %entrega) × Pérdida por devolución )
+Utilidad antes de pauta por pedido ENTREGADO =
+    Precio − Costo producto − Flete − 10% × Precio − Costo de devoluciones por entregado
 
-CPA de equilibrio (por pedido confirmado) = Utilidad esperada por pedido confirmado
-CPA objetivo   = 60% del CPA de equilibrio           [SUPUESTO]
-CPA máximo     = 100% del CPA de equilibrio (por encima se pierde plata)
+CPA de equilibrio (por pedido CONFIRMADO en el chat) =
+    Utilidad antes de pauta × %entrega × %despacho
+
+CPA objetivo   = 60% del CPA de equilibrio   (deja ~40% de la utilidad para el negocio)
+CPA máximo     = 100% del CPA de equilibrio  (por encima se pierde plata)
+Tope de cordura: el CPA objetivo nunca por encima del 20% del precio.
 
 Costo por conversación objetivo = CPA objetivo × tasa conversación→pedido
 Costo por conversación máximo   = CPA máximo  × tasa conversación→pedido
@@ -90,6 +97,47 @@ ROAS de equilibrio = Precio / CPA de equilibrio
 
 Usa **CPA real** cuando haya pedidos; si no, usa **costo por conversación** como señal
 temprana. `purchase_roas` de Meta solo es referencia: con WhatsApp no mide ventas reales.
+
+**No uses bandas fijas por precio ni un % fijo del precio como CPA.** El flete fijo
+(19.000) pesa mucho más en productos baratos, así que el CPA que aguanta un producto
+depende de su margen, no de su precio. Ejemplos con 75% de entrega y 87% de despacho:
+
+| Precio | Costo | CPA equilibrio | CPA objetivo | % del precio |
+|---|---|---|---|---|
+| 69.900 | 25.000 | 8.200 | 4.900 | 7% |
+| 99.900 | 40.000 | 16.000 | 9.600 | 10% |
+| 139.900 | 68.500 | 20.900 | 12.600 | 9% |
+| 199.900 | 90.000 | 42.100 | 25.300 | 13% |
+
+Si el CPA objetivo de un producto sale por debajo de ~8.000 COP, avisa que el producto
+probablemente no da para pautar en Meta a los costos actuales de la cuenta (o que necesita
+subir precio / armar combo).
+
+### 3.1 Referencias reales de la cuenta DyMel Agencia (últimos 90 días al 29-11-2026)
+
+Compras según el evento de compra que llega por WhatsApp API (puede quedarse corto):
+
+| Campaña | Gasto | Costo/conv. | Conv. → compra | CPA Meta | CPM |
+|---|---|---|---|---|---|
+| Amplificador de pantalla (ago) | 1.730.849 | 959 | 5,7% | 16.970 | 5.207 |
+| Cemento acrílico x2 (sep) | 801.978 | 847 | 1,9% | 44.550 | 6.368 |
+| Combo cargador + rache (oct) | 239.088 | 3.065 | 9,0% | 34.160 | 6.231 |
+| Tests TST nov (8 productos) | ~430.000 | 1.700–4.800 | casi 0 registradas | — | 6.700–28.800 |
+
+Lectura: la tasa conversación → compra real ronda **2–9% (usa 5%)**, no el 8% del Excel,
+y el costo por conversación de los tests recientes es **2–5× más caro** que el de agosto.
+Con 5% de cierre, cada 1.000 COP de costo por conversación suman 20.000 COP de CPA.
+Por eso el corte por costo por conversación es la señal temprana más útil:
+
+```
+Costo por conversación máximo = CPA máximo × tasa de cierre
+  ej. producto de 139.900: 20.900 × 5% ≈ 1.050 COP
+Costo por conversación objetivo = CPA objetivo × tasa de cierre
+  ej. producto de 139.900: 12.600 × 5% ≈ 630 COP
+```
+
+CPM no es CPA: el CPM (costo por mil impresiones) solo se vigila como síntoma (regla C7).
+Si el usuario los mezcla, acláralo con amabilidad.
 
 ## 4. Reglas de corte (qué PAUSAR)
 
@@ -155,7 +203,7 @@ Respeta el presupuesto mínimo diario de la cuenta (3.316 COP) y redondea a mile
 
 ## 8. Preguntas abiertas para afinar (pregúntalas mientras trabajas)
 
-1. ¿Cuál es tu CPA objetivo real (o tu margen típico por producto)?
+1. (Resuelto 29-11-2026: CPA por margen, sección 3.) ¿Conoces ya tu % de entrega real en Dropi?
 2. ¿Cuánto gasto le das a un test antes de matarlo (en COP o en días)?
 3. ¿Cuántas ventas necesitas ver para considerar un producto ganador?
 4. ¿Cuánto subes presupuesto y cada cuánto? ¿Prefieres duplicar o subir?
